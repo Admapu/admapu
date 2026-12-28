@@ -6,16 +6,16 @@ import {ERC2771Forwarder} from "@openzeppelin/contracts/metatx/ERC2771Forwarder.
 
 contract DeployForwarder is Script {
     function run() external returns (address forwarder) {
-        uint256 pk = vm.envUint("DEPLOYER_PK");
+        address admin = vm.envAddress("ADMIN");
         string memory forwarderName = vm.envString("FORWARDER_NAME");
 
-        vm.startBroadcast(pk);
+        vm.startBroadcast(admin);
 
         ERC2771Forwarder f = new ERC2771Forwarder(forwarderName);
 
         vm.stopBroadcast();
 
-        console2.log("Admin:", vm.addr(pk));
+        console2.log("Deployer:", admin);
         console2.log("ForwarderName:", forwarderName);
         console2.log("Forwarder:", address(f));
 

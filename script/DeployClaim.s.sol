@@ -6,14 +6,14 @@ import {ClaimCLPc} from "../src/ClaimCLPc.sol";
 
 contract DeployClaim is Script {
     function run() external returns (address claim) {
-        uint256 pk = vm.envUint("DEPLOYER_PK");
-        address admin = vm.addr(pk);
+        address admin = vm.envAddress("ADMIN");
         address token = vm.envAddress("TOKEN");
         address identityRegistry = vm.envAddress("IDENTITY_REGISTRY_ADAPTER");
         uint256 claimAmount = vm.envUint("CLAIM_AMOUNT");
-        address trustedForwarder = vm.envOr("FORWARDER", address(0));
+        // El forwarder queda fijo en el constructor de ClaimCLPc: debe existir antes de este deploy.
+        address trustedForwarder = vm.envAddress("FORWARDER");
 
-        vm.startBroadcast(pk);
+        vm.startBroadcast(admin);
 
         ClaimCLPc c = new ClaimCLPc(token, identityRegistry, claimAmount, admin, trustedForwarder);
 

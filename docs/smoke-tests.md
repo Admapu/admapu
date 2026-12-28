@@ -12,7 +12,7 @@ El repositorio también expone `make smoke-test`, que imprime el checklist míni
 - Tener Foundry instalado (`forge`, `cast`).
 - Tener variables de entorno configuradas en `.env` (al menos):
   - `SEPOLIA_RPC_URL`
-  - `DEPLOYER_PK`
+  - `ADMIN` (la llave va cifrada con `cast wallet import`, nunca en `.env`)
   - `CLAIM_AMOUNT`
   - `TRANSPORT_BENEFIT_AMOUNT`
   - `FORWARDER_NAME`
@@ -47,10 +47,10 @@ Criterio de éxito:
 Validar que los scripts de deploy no fallan al ejecutarse contra la red objetivo:
 
 ```bash
-forge script script/Deploy.s.sol:Deploy --rpc-url "$SEPOLIA_RPC_URL" -vv
-forge script script/DeployClaim.s.sol:DeployClaim --rpc-url "$SEPOLIA_RPC_URL" -vv
-forge script script/DeployTransport.s.sol:DeployTransport --rpc-url "$SEPOLIA_RPC_URL" -vv
-forge script script/DeployForwarder.s.sol:DeployForwarder --rpc-url "$SEPOLIA_RPC_URL" -vv
+forge script script/Deploy.s.sol:Deploy --rpc-url "$SEPOLIA_RPC_URL" --sender "$ADMIN" -vv
+forge script script/DeployForwarder.s.sol:DeployForwarder --rpc-url "$SEPOLIA_RPC_URL" --sender "$ADMIN" -vv
+forge script script/DeployClaim.s.sol:DeployClaim --rpc-url "$SEPOLIA_RPC_URL" --sender "$ADMIN" -vv
+forge script script/DeployTransport.s.sol:DeployTransport --rpc-url "$SEPOLIA_RPC_URL" --sender "$ADMIN" -vv
 ```
 
 Criterio de éxito:
@@ -97,13 +97,10 @@ make grant-transport-minter
 make check-transport-minter
 make check-transport-config
 
-make schedule-forwarder
 make schedule-token-forwarder
-make check-forwarder-pending
 make check-token-forwarder-pending
 
 # esperar el timelock on-chain antes de ejecutar
-make execute-forwarder
 make execute-token-forwarder
 
 make set-transport-forwarder

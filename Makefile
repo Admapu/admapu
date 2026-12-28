@@ -8,6 +8,11 @@ FROM_BLOCK ?= 10320000
 MINTER ?= $(TOKEN)
 FORWARDER ?=
 USER_PK ?=
+
+# Wallet cifrada de Foundry (cast wallet import). Nunca guardar la llave en .env.
+DEPLOYER_ACCOUNT ?= admapu-admin
+SIGNER_OPTS ?= --account "$(DEPLOYER_ACCOUNT)"
+
 TX_GAS_LIMIT ?=
 TX_MAX_FEE ?=
 TX_PRIORITY_FEE ?=
@@ -20,15 +25,29 @@ TX_FEE_OPTS := $(if $(TX_GAS_LIMIT),--gas-limit "$(TX_GAS_LIMIT)",) \
 
 .DEFAULT_GOAL := help
 
+##@ Admin
+check-admin: ## Check that ADMIN controls every contract and has no pending transfer. Requires ADMIN env variable
+	@fail=0; \
+	check() { value=$$(cast call "$$2" "$$3" --rpc-url "$(SEPOLIA_RPC_URL)" | head -n 1); \
+	if [ -n "$$value" ] && [ "$$(echo "$$value" | tr A-Z a-z)" = "$$(echo "$$4" | tr A-Z a-z)" ]; then echo "OK    $$1 = $$value"; else echo "ERROR $$1 = $$value (esperado $$4)"; fail=1; fi; }; \
+	zero=0x0000000000000000000000000000000000000000; \
+	check "VERIFIER.admin             " "$(VERIFIER)" "admin()(address)" "$(ADMIN)"; \
+	check "TOKEN.defaultAdmin         " "$(TOKEN)" "defaultAdmin()(address)" "$(ADMIN)"; \
+	check "TOKEN.pendingDefaultAdmin  " "$(TOKEN)" "pendingDefaultAdmin()(address,uint48)" "$$zero"; \
+	check "CLAIM.owner                " "$(CLAIM)" "owner()(address)" "$(ADMIN)"; \
+	check "CLAIM.pendingOwner         " "$(CLAIM)" "pendingOwner()(address)" "$$zero"; \
+	check "TRANSPORT.admin            " "$(TRANSPORT)" "admin()(address)" "$(ADMIN)"; \
+	exit $$fail
+
 ##@ User management
 whitelist-user: ## Verify a wallet as chilean-verified user. Requires USER_ADDR env variable
-	@cast send "$(VERIFIER)" "verify(address)" "$(USER_ADDR)" --rpc-url "$(SEPOLIA_RPC_URL)" --private-key "$(DEPLOYER_PK)"
+	@cast send "$(VERIFIER)" "verify(address)" "$(USER_ADDR)" --rpc-url "$(SEPOLIA_RPC_URL)" $(SIGNER_OPTS)
 
 check-user: ## Check if a wallet is chilean-verified user. Requires USER_ADDR env variable
 	@cast call "$(VERIFIER)" "isVerified(address)(bool)" "$(USER_ADDR)" --rpc-url "$(SEPOLIA_RPC_URL)"
 
 revoke-user: ## Revoke a wallet as chilean-verified user. Requires USER_ADDR env variable
-	@cast send "$(VERIFIER)" "revoke(address)" "$(USER_ADDR)" --rpc-url "$(SEPOLIA_RPC_URL)" --private-key "$(DEPLOYER_PK)"
+	@cast send "$(VERIFIER)" "revoke(address)" "$(USER_ADDR)" --rpc-url "$(SEPOLIA_RPC_URL)" $(SIGNER_OPTS)
 
 list-added: ## List verified wallets with block number. Requires FROM_BLOCK env variable
 	@echo "BlockNumber, Address"
@@ -40,7 +59,7 @@ list-revoked: ## List revoked wallets with block number. Requires FROM_BLOCK env
 
 ##@ Age range defintion
 set-age: ## Set age for a verified user. Requires USER_ADDR env variable and age flags: over18, over65.
-	@cast send "$(VERIFIER)" "setAgeFlags(address,bool,bool)" "$(USER_ADDR)" true false --rpc-url "$(SEPOLIA_RPC_URL)" --private-key "$(DEPLOYER_PK)"
+	@cast send "$(VERIFIER)" "setAgeFlags(address,bool,bool)" "$(USER_ADDR)" true false --rpc-url "$(SEPOLIA_RPC_URL)" $(SIGNER_OPTS)
 
 check-over18: ## Check if a verified user is over 18. Requires USER_ADDR env variable
 	@cast call "$(VERIFIER)" "isOver18(address)(bool)" "$(USER_ADDR)" --rpc-url "$(SEPOLIA_RPC_URL)"
@@ -53,7 +72,7 @@ check-status: ## Check if minting is paused or not. Result: true = paused, false
 	@cast call "$(MINTER)" "mintingPaused()(bool)" --rpc-url "$(SEPOLIA_RPC_URL)"
 
 mint: ## Mint more CLPc tokens. Requires AMOUNT env variable, consider 8 decimals
-	@cast send "$(TOKEN)" "mint(address,uint256)" "$(USER_ADDR)" "$(AMOUNT)" --rpc-url "$(SEPOLIA_RPC_URL)" --private-key "$(DEPLOYER_PK)"
+	@cast send "$(TOKEN)" "mint(address,uint256)" "$(USER_ADDR)" "$(AMOUNT)" --rpc-url "$(SEPOLIA_RPC_URL)" $(SIGNER_OPTS)
 
 ##@ Token transfer
 send: ## Send CLPc tokens to a verified user. Both sender and receiver must be verified. Requires TO and AMOUNT env variables, consider 8 decimals
@@ -69,9 +88,9 @@ check-claim-amount: ## Show fixed claim amount from ClaimCLPc
 claim-direct: ## Claim as USER_PK (user pays gas). Requires USER_PK env variable
 	@cast send "$(CLAIM)" "claim()" $(TX_FEE_OPTS) --rpc-url "$(SEPOLIA_RPC_URL)" --private-key "$(USER_PK)"
 
-grant-claim-minter: ## Grant MINTER_ROLE on TOKEN to CLAIM using DEPLOYER_PK
+grant-claim-minter: ## Grant MINTER_ROLE on TOKEN to CLAIM
 	@MINTER_ROLE=$$(cast call "$(TOKEN)" "MINTER_ROLE()(bytes32)" --rpc-url "$(SEPOLIA_RPC_URL)"); \
-	cast send "$(TOKEN)" "grantRole(bytes32,address)" "$$MINTER_ROLE" "$(CLAIM)" --rpc-url "$(SEPOLIA_RPC_URL)" --private-key "$(DEPLOYER_PK)"
+	cast send "$(TOKEN)" "grantRole(bytes32,address)" "$$MINTER_ROLE" "$(CLAIM)" --rpc-url "$(SEPOLIA_RPC_URL)" $(SIGNER_OPTS)
 
 check-claim-minter: ## Check if CLAIM has MINTER_ROLE on TOKEN
 	@MINTER_ROLE=$$(cast call "$(TOKEN)" "MINTER_ROLE()(bytes32)" --rpc-url "$(SEPOLIA_RPC_URL)"); \
@@ -98,14 +117,14 @@ check-transport-eligible: ## Check if USER_ADDR is eligible for school transport
 	@cast call "$(TRANSPORT)" "eligibleSchoolTransport(address)(bool)" "$(USER_ADDR)" --rpc-url "$(SEPOLIA_RPC_URL)"
 
 set-transport-eligible: ## Set transport eligibility for USER_ADDR. Requires USER_ADDR and ELIGIBLE env variables
-	@cast send "$(TRANSPORT)" "setEligible(address,bool)" "$(USER_ADDR)" "$(ELIGIBLE)" --rpc-url "$(SEPOLIA_RPC_URL)" --private-key "$(DEPLOYER_PK)"
+	@cast send "$(TRANSPORT)" "setEligible(address,bool)" "$(USER_ADDR)" "$(ELIGIBLE)" --rpc-url "$(SEPOLIA_RPC_URL)" $(SIGNER_OPTS)
 
 claim-transport-direct: ## Claim monthly transport benefit as USER_PK (user pays gas). Requires USER_PK env variable
 	@cast send "$(TRANSPORT)" "claim()" $(TX_FEE_OPTS) --rpc-url "$(SEPOLIA_RPC_URL)" --private-key "$(USER_PK)"
 
-grant-transport-minter: ## Grant MINTER_ROLE on TOKEN to TRANSPORT using DEPLOYER_PK
+grant-transport-minter: ## Grant MINTER_ROLE on TOKEN to TRANSPORT
 	@MINTER_ROLE=$$(cast call "$(TOKEN)" "MINTER_ROLE()(bytes32)" --rpc-url "$(SEPOLIA_RPC_URL)"); \
-	cast send "$(TOKEN)" "grantRole(bytes32,address)" "$$MINTER_ROLE" "$(TRANSPORT)" --rpc-url "$(SEPOLIA_RPC_URL)" --private-key "$(DEPLOYER_PK)"
+	cast send "$(TOKEN)" "grantRole(bytes32,address)" "$$MINTER_ROLE" "$(TRANSPORT)" --rpc-url "$(SEPOLIA_RPC_URL)" $(SIGNER_OPTS)
 
 check-transport-minter: ## Check if TRANSPORT has MINTER_ROLE on TOKEN
 	@MINTER_ROLE=$$(cast call "$(TOKEN)" "MINTER_ROLE()(bytes32)" --rpc-url "$(SEPOLIA_RPC_URL)"); \
@@ -120,33 +139,20 @@ check-transport-config: ## Show TransportBenefit wiring against Token identity r
 	echo "TRANSPORT.admin           = $$(cast call "$(TRANSPORT)" "admin()(address)" --rpc-url "$(SEPOLIA_RPC_URL)")"
 
 ##@ Meta-transactions (ERC-2771)
-schedule-forwarder: ## Schedule trusted forwarder update in ClaimCLPc. Requires FORWARDER env variable
-	@cast send "$(CLAIM)" "setTrustedForwarder(address)" "$(FORWARDER)" --rpc-url "$(SEPOLIA_RPC_URL)" --private-key "$(DEPLOYER_PK)"
-
-execute-forwarder: ## Execute pending trusted forwarder update in ClaimCLPc after timelock
-	@cast send "$(CLAIM)" "executeTrustedForwarderUpdate()" --rpc-url "$(SEPOLIA_RPC_URL)" --private-key "$(DEPLOYER_PK)"
-
-cancel-forwarder: ## Cancel pending trusted forwarder update in ClaimCLPc
-	@cast send "$(CLAIM)" "cancelTrustedForwarderUpdate()" --rpc-url "$(SEPOLIA_RPC_URL)" --private-key "$(DEPLOYER_PK)"
-
 check-forwarder: ## Show trusted forwarder configured in ClaimCLPc
 	@cast call "$(CLAIM)" "trustedForwarder()(address)" --rpc-url "$(SEPOLIA_RPC_URL)"
-
-check-forwarder-pending: ## Show pending trusted forwarder update in ClaimCLPc
-	@echo "CLAIM.pendingTrustedForwarder    = $$(cast call "$(CLAIM)" "pendingTrustedForwarder()(address)" --rpc-url "$(SEPOLIA_RPC_URL)")"; \
-	echo "CLAIM.pendingTrustedForwarderEta = $$(cast call "$(CLAIM)" "pendingTrustedForwarderEta()(uint256)" --rpc-url "$(SEPOLIA_RPC_URL)")"
 
 check-forwarder-match: ## Check if FORWARDER is trusted in ClaimCLPc. Requires FORWARDER env variable
 	@cast call "$(CLAIM)" "isTrustedForwarder(address)(bool)" "$(FORWARDER)" --rpc-url "$(SEPOLIA_RPC_URL)"
 
 schedule-token-forwarder: ## Schedule trusted forwarder update in CLPc. Requires FORWARDER env variable
-	@cast send "$(TOKEN)" "setTrustedForwarder(address)" "$(FORWARDER)" --rpc-url "$(SEPOLIA_RPC_URL)" --private-key "$(DEPLOYER_PK)"
+	@cast send "$(TOKEN)" "setTrustedForwarder(address)" "$(FORWARDER)" --rpc-url "$(SEPOLIA_RPC_URL)" $(SIGNER_OPTS)
 
 execute-token-forwarder: ## Execute pending trusted forwarder update in CLPc after timelock
-	@cast send "$(TOKEN)" "executeTrustedForwarderUpdate()" --rpc-url "$(SEPOLIA_RPC_URL)" --private-key "$(DEPLOYER_PK)"
+	@cast send "$(TOKEN)" "executeTrustedForwarderUpdate()" --rpc-url "$(SEPOLIA_RPC_URL)" $(SIGNER_OPTS)
 
 cancel-token-forwarder: ## Cancel pending trusted forwarder update in CLPc
-	@cast send "$(TOKEN)" "cancelTrustedForwarderUpdate()" --rpc-url "$(SEPOLIA_RPC_URL)" --private-key "$(DEPLOYER_PK)"
+	@cast send "$(TOKEN)" "cancelTrustedForwarderUpdate()" --rpc-url "$(SEPOLIA_RPC_URL)" $(SIGNER_OPTS)
 
 check-token-forwarder: ## Show trusted forwarder configured in CLPc token
 	@cast call "$(TOKEN)" "trustedForwarder()(address)" --rpc-url "$(SEPOLIA_RPC_URL)"
@@ -159,7 +165,7 @@ check-token-forwarder-match: ## Check if FORWARDER is trusted in CLPc token. Req
 	@cast call "$(TOKEN)" "isTrustedForwarder(address)(bool)" "$(FORWARDER)" --rpc-url "$(SEPOLIA_RPC_URL)"
 
 set-transport-forwarder: ## Set trusted forwarder in TransportBenefit. Requires FORWARDER env variable
-	@cast send "$(TRANSPORT)" "setTrustedForwarder(address)" "$(FORWARDER)" --rpc-url "$(SEPOLIA_RPC_URL)" --private-key "$(DEPLOYER_PK)"
+	@cast send "$(TRANSPORT)" "setTrustedForwarder(address)" "$(FORWARDER)" --rpc-url "$(SEPOLIA_RPC_URL)" $(SIGNER_OPTS)
 
 check-transport-forwarder: ## Show trusted forwarder configured in TransportBenefit
 	@cast call "$(TRANSPORT)" "trustedForwarder()(address)" --rpc-url "$(SEPOLIA_RPC_URL)"
@@ -183,6 +189,7 @@ smoke-test: ## Print the minimal post-deploy smoke-test checklist for Sepolia
 	@printf "   - forge build\n"
 	@printf "   - forge test -vv\n"
 	@printf "2. Deployment wiring\n"
+	@printf "   - make check-admin\n"
 	@printf "   - make check-claim-minter\n"
 	@printf "   - make check-transport-minter\n"
 	@printf "   - make check-claim-config\n"

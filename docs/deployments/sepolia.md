@@ -9,6 +9,8 @@ Para la mayoría de las direcciones estoy usando [ENS](https://ens.domains/) y, 
 
 La dirección es [admapu.eth](https://sepolia.app.ens.domains/admapu.eth) y todas las direcciones y contratos de más abajo están configurados como [subnames](https://sepolia.app.ens.domains/admapu.eth?tab=subnames).
 
+> **Llave de administración comprometida.** Este despliegue se reemplazará siguiendo [reemplazo-llave-admin.md](reemplazo-llave-admin.md). No se debe usar para pruebas nuevas.
+
 ## Direcciones y Contratos
 
 **Admin / Deployer**
@@ -115,14 +117,11 @@ Gating:
 - `acceptOwnership()`
 - `paused()`
 - `setPaused(bool)`
-- `trustedForwarder()`
-- `setTrustedForwarder(address)`  // agenda el cambio
-- `executeTrustedForwarderUpdate()`
-- `cancelTrustedForwarderUpdate()`
-- `pendingTrustedForwarder()`
-- `pendingTrustedForwarderEta()`
+- `trustedForwarder()`  // fijo desde el constructor
+- `isTrustedForwarder(address)`
 - `claim()`
 - `claimed(address)`
+
 ### TransportBenefit
 
 - `TOKEN()`
@@ -145,32 +144,21 @@ Gating:
 
 ```bash
 export SEPOLIA_RPC_URL="..."
-export DEPLOYER_PK="0x..."   # Private key del admin/deployer
-export ADMIN=$(cast wallet address --private-key "$DEPLOYER_PK")
+export ADMIN=$(cast wallet address --account admapu-admin)   # wallet cifrada, ver `cast wallet import`
 export CLAIM_AMOUNT="..."    # Monto fijo del claim, considerar 8 decimales
 export TRANSPORT_BENEFIT_AMOUNT="..."    # Monto mensual del beneficio, considerar 8 decimales
 export FORWARDER_NAME="AdmapuForwarder"
 ```
 
-Si quieres interactuar con el despliegue vigente documentado arriba, exporta además:
-
-```bash
-export ADMIN="0x7a64e4a47A4B1982bB1ab51D177a30E39f3B959A"
-export VERIFIER="0xD51F4F3D2c35E51FD4Fda03D4Ae8A251801C9c94"
-export IDENTITY_REGISTRY_ADAPTER="0xcF8aFab2abFBcAD243AF1928a329BA566f2ADe21"
-export TOKEN="0xfb43d4e4dBB4c444e7Dcd73A86e836EC7607f553"
-export CLAIM="0x61a8e1725Bb5187CF35Bc1A682Ce55b77E68016b"
-export TRANSPORT="0xD16B1A6c4b9243473b5e43b16a6A26AD8B71e102"
-export FORWARDER="0xA7a5A1B48A0e82b140a58315843b71F6e1d5c36e"
-```
+Para interactuar con un despliegue existente, exporta además `VERIFIER`, `IDENTITY_REGISTRY_ADAPTER`, `TOKEN`, `CLAIM`, `TRANSPORT` y `FORWARDER` con las direcciones de la sección anterior.
 
 ## Redeploy reproducible del código actual
 
 El flujo soportado por el repo hoy es:
 1. Deploy base con `script/Deploy.s.sol`
-2. Deploy de `ClaimCLPc` con `script/DeployClaim.s.sol`
-3. Deploy de `TransportBenefit` con `script/DeployTransport.s.sol`
-4. Deploy de `ERC2771Forwarder` con `script/DeployForwarder.s.sol`
+2. Deploy de `ERC2771Forwarder` con `script/DeployForwarder.s.sol`
+3. Deploy de `ClaimCLPc` con `script/DeployClaim.s.sol`
+4. Deploy de `TransportBenefit` con `script/DeployTransport.s.sol`
 5. Wiring post-deploy (`MINTER_ROLE` + trusted forwarder)
 6. Seed inicial de elegibilidad de transporte escolar
 7. Smoke tests post-deploy
@@ -188,6 +176,7 @@ forge test -vv
 ```bash
 forge script script/Deploy.s.sol:Deploy \
   --rpc-url "$SEPOLIA_RPC_URL" \
+  --account admapu-admin --sender "$ADMIN" \
   --broadcast -vv
 
 export VERIFIER=$(jq -r '.returns.verifier.value' broadcast/Deploy.s.sol/11155111/run-latest.json)
@@ -195,19 +184,33 @@ export IDENTITY_REGISTRY_ADAPTER=$(jq -r '.returns.identityRegistryAdapter.value
 export TOKEN=$(jq -r '.returns.token.value' broadcast/Deploy.s.sol/11155111/run-latest.json)
 ```
 
-### 3) Deploy claim
+### 3) Deploy forwarder
 
-Requiere que `TOKEN`, `IDENTITY_REGISTRY_ADAPTER` y `CLAIM_AMOUNT` estén seteados.
+Requiere que `FORWARDER_NAME` esté seteado.
+
+```bash
+forge script script/DeployForwarder.s.sol:DeployForwarder \
+  --rpc-url "$SEPOLIA_RPC_URL" \
+  --account admapu-admin --sender "$ADMIN" \
+  --broadcast -vv
+
+export FORWARDER=$(jq -r '.returns.forwarder.value' broadcast/DeployForwarder.s.sol/11155111/run-latest.json)
+```
+
+### 4) Deploy claim
+
+Requiere que `TOKEN`, `IDENTITY_REGISTRY_ADAPTER`, `FORWARDER` y `CLAIM_AMOUNT` estén seteados. El forwarder queda fijo en el constructor y no se puede cambiar después.
 
 ```bash
 forge script script/DeployClaim.s.sol:DeployClaim \
   --rpc-url "$SEPOLIA_RPC_URL" \
+  --account admapu-admin --sender "$ADMIN" \
   --broadcast -vv
 
 export CLAIM=$(jq -r '.returns.claim.value' broadcast/DeployClaim.s.sol/11155111/run-latest.json)
 ```
 
-### 4) Deploy transport benefit
+### 5) Deploy transport benefit
 
 Requiere que `TOKEN`, `IDENTITY_REGISTRY_ADAPTER` y `TRANSPORT_BENEFIT_AMOUNT` estén seteados.
 
@@ -218,34 +221,25 @@ Requiere que `TOKEN`, `IDENTITY_REGISTRY_ADAPTER` y `TRANSPORT_BENEFIT_AMOUNT` e
 ```bash
 forge script script/DeployTransport.s.sol:DeployTransport \
   --rpc-url "$SEPOLIA_RPC_URL" \
+  --account admapu-admin --sender "$ADMIN" \
   --broadcast -vv
 
 export TRANSPORT=$(jq -r '.returns.transportBenefit.value' broadcast/DeployTransport.s.sol/11155111/run-latest.json)
-```
-
-### 5) Deploy forwarder
-
-Requiere que `FORWARDER_NAME` esté seteado.
-
-```bash
-forge script script/DeployForwarder.s.sol:DeployForwarder \
-  --rpc-url "$SEPOLIA_RPC_URL" \
-  --broadcast -vv
-
-export FORWARDER=$(jq -r '.returns.forwarder.value' broadcast/DeployForwarder.s.sol/11155111/run-latest.json)
 ```
 
 ### 6) Wiring post-deploy
 
 Orden recomendado:
 1. Dar `MINTER_ROLE` a `CLAIM` y `TRANSPORT`
-2. Configurar `CLAIM` y `TOKEN` con el mismo `FORWARDER` usando `schedule + execute`
+2. Configurar `TOKEN` con el mismo `FORWARDER` usando `schedule + execute` (`CLAIM` ya lo recibe en el constructor)
 3. Configurar `TRANSPORT` con el mismo `FORWARDER`
 4. Verificar que los tres contratos apunten al mismo forwarder
 5. Seedear elegibilidad de transporte
 6. Correr smoke tests
 
 ```bash
+make check-admin
+
 make grant-claim-minter
 make check-claim-minter
 make check-claim-config
@@ -254,13 +248,10 @@ make grant-transport-minter
 make check-transport-minter
 make check-transport-config
 
-make schedule-forwarder
 make schedule-token-forwarder
-make check-forwarder-pending
 make check-token-forwarder-pending
 
 # esperar el timelock antes de ejecutar
-make execute-forwarder
 make execute-token-forwarder
 
 make set-transport-forwarder
@@ -380,7 +371,7 @@ cast call "$TOKEN" "hasRole(bytes32,address)(bool)" "$MINTER_ROLE" "$CLAIM" --rp
 Para que el usuario no pague gas:
 - El usuario firma typed-data.
 - El relayer envía `forwarder.execute(...)` y paga gas.
-- Desde este hardening, la confianza en el forwarder se activa recién después del timelock.
+- En `CLPc`, la confianza en el forwarder se activa recién después del timelock. En `ClaimCLPc` queda fija desde el deploy.
 - `ClaimCLPc`, `TransportBenefit` y `CLPc` deben confiar en ese forwarder.
 
 ```bash
@@ -485,7 +476,8 @@ Claim `ClaimCLPc`:
 ```bash
 CLAIM_AMOUNT=$(cast call "$CLAIM" "CLAIM_AMOUNT()(uint256)" --rpc-url "$SEPOLIA_RPC_URL" | awk '{print $1}')
 CLAIM_OWNER=$(cast call "$CLAIM" "owner()(address)" --rpc-url "$SEPOLIA_RPC_URL")
-ARGS_CLAIM=$(cast abi-encode "constructor(address,address,uint256,address)" "$TOKEN" "$IDENTITY_REGISTRY_ADAPTER" "$CLAIM_AMOUNT" "$CLAIM_OWNER")
+CLAIM_FORWARDER=$(cast call "$CLAIM" "trustedForwarder()(address)" --rpc-url "$SEPOLIA_RPC_URL")
+ARGS_CLAIM=$(cast abi-encode "constructor(address,address,uint256,address,address)" "$TOKEN" "$IDENTITY_REGISTRY_ADAPTER" "$CLAIM_AMOUNT" "$CLAIM_OWNER" "$CLAIM_FORWARDER")
 
 forge verify-contract "$CLAIM" src/ClaimCLPc.sol:ClaimCLPc \
   --chain-id 11155111 \
