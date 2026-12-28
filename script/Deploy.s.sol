@@ -8,10 +8,9 @@ import {ZKPassportIdentityRegistryAdapter} from "../src/ZKPassportIdentityRegist
 
 contract Deploy is Script {
     function run() external returns (address verifier, address identityRegistryAdapter, address token) {
-        uint256 pk = vm.envUint("DEPLOYER_PK");
-        address admin = vm.addr(pk);
+        address admin = vm.envAddress("ADMIN");
 
-        vm.startBroadcast(pk);
+        vm.startBroadcast(admin);
 
         MockZKPassportVerifier v = new MockZKPassportVerifier();
         ZKPassportIdentityRegistryAdapter registryAdapter = new ZKPassportIdentityRegistryAdapter(address(v));

@@ -6,13 +6,12 @@ import {TransportBenefit} from "../src/TransportBenefit.sol";
 
 contract DeployTransport is Script {
     function run() external returns (address transportBenefit) {
-        uint256 pk = vm.envUint("DEPLOYER_PK");
-        address admin = vm.addr(pk);
+        address admin = vm.envAddress("ADMIN");
         address token = vm.envAddress("TOKEN");
         address identityRegistry = vm.envAddress("IDENTITY_REGISTRY_ADAPTER");
         uint256 benefitAmount = vm.envUint("TRANSPORT_BENEFIT_AMOUNT");
 
-        vm.startBroadcast(pk);
+        vm.startBroadcast(admin);
 
         TransportBenefit t = new TransportBenefit(token, identityRegistry, benefitAmount, admin);
 
