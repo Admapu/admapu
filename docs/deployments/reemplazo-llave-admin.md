@@ -1,8 +1,8 @@
 # Reemplazo de la llave de administración en Sepolia
 
-Las llaves privadas publicadas en `docs/dev/DevNotes.md` se consideran comprometidas. Una de ellas corresponde a `0x7a64e4a47A4B1982bB1ab51D177a30E39f3B959A`, administradora del despliegue anterior.
+Las llaves privadas publicadas en `docs/dev/DevNotes.md` se consideran comprometidas. Una de ellas corresponde a `0x7a64e4a47A4B1982bB1ab51D177a30E39f3B959A`, administradora del deploy anterior.
 
-Esta guía crea una wallet nueva y redespliega el stack completo. No se transfiere la administración del despliegue anterior: `CLPc` exige esperar 2 días, y durante ese plazo cualquiera con la llave antigua podría interferir.
+Esta guía crea una wallet nueva y hace el redeploy del stack completo. No se transfiere la administración del deploy anterior: `CLPc` exige esperar 2 días, y durante ese plazo cualquiera con la llave antigua podría interferir.
 
 > No pegues llaves ni frases mnemónicas en chats, issues, PRs ni archivos del repositorio.
 
@@ -57,7 +57,7 @@ forge build
 forge test -vv
 ```
 
-## 4. Desplegar
+## 4. Deploy 🚀
 
 El forwarder va antes que `ClaimCLPc`, porque queda fijo en su constructor. Cada comando pide la contraseña de la wallet.
 
@@ -131,5 +131,5 @@ Hasta este paso no funcionan las transferencias de CLPc sin gas. Los claims sin 
 
 - [ ] `make check-admin` sin errores
 - [ ] Claim y transferencia probados desde la webapp
-- [ ] Despliegue anterior marcado como abandonado
+- [ ] Deploy anterior marcado como abandonado
 - [ ] Llaves eliminadas de `docs/dev/DevNotes.md`. Seguirán en el historial de Git, por lo que no se deben volver a usar en ninguna red

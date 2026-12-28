@@ -9,7 +9,7 @@ Para la mayoría de las direcciones estoy usando [ENS](https://ens.domains/) y, 
 
 La dirección es [admapu.eth](https://sepolia.app.ens.domains/admapu.eth) y todas las direcciones y contratos de más abajo están configurados como [subnames](https://sepolia.app.ens.domains/admapu.eth?tab=subnames).
 
-> **Llave de administración comprometida.** Este despliegue se reemplazará siguiendo [reemplazo-llave-admin.md](reemplazo-llave-admin.md). No se debe usar para pruebas nuevas.
+> **Llave de administración comprometida.** Este deploy se reemplazará siguiendo [reemplazo-llave-admin.md](reemplazo-llave-admin.md). No se debe usar para pruebas nuevas.
 
 ## Direcciones y Contratos
 
@@ -150,7 +150,7 @@ export TRANSPORT_BENEFIT_AMOUNT="..."    # Monto mensual del beneficio, consider
 export FORWARDER_NAME="AdmapuForwarder"
 ```
 
-Para interactuar con un despliegue existente, exporta además `VERIFIER`, `IDENTITY_REGISTRY_ADAPTER`, `TOKEN`, `CLAIM`, `TRANSPORT` y `FORWARDER` con las direcciones de la sección anterior.
+Para interactuar con un deploy existente, exporta además `VERIFIER`, `IDENTITY_REGISTRY_ADAPTER`, `TOKEN`, `CLAIM`, `TRANSPORT` y `FORWARDER` con las direcciones de la sección anterior.
 
 ## Redeploy reproducible del código actual
 
