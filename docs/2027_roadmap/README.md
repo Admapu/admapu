@@ -15,7 +15,7 @@ Capacidad: una persona, 4 horas por semana (unas 208 al año). El plan usa **158
 Resultados que importan:
 
 1. Red decidida con criterios escritos (propuesta: Ethereum Sepolia).
-2. Base segura: llaves nuevas y un solo despliegue.
+2. Base segura: llaves nuevas y un solo deploy.
 3. ZK real en testnet, o un resultado negativo documentado.
 4. Admisión escolar mínima, inspirada en el SAE.
 
@@ -25,8 +25,8 @@ Las tres prioridades (red, ZK, SAE) caben **solo en versión mínima**: sin cone
 
 En `origin/main` (`ec9c9a0`), `forge test` pasa **43 de 43**. Cobertura de líneas / ramas: total 50,76% / 35,29% (incluye scripts y mocks), `CLPc` 64,62% / 46,43%, `ClaimCLPc` 80% / 33,33%, `TransportBenefit` 71,15% / 50%.
 
-- **Hecho:** ERC-20 con roles, transferencias restringidas y tope anual (`CLPc`); claim único con meta-transacciones (`ClaimCLPc`); timelocks en `CLPc` (PR #17, #32); transporte escolar con allowlist manual (PR #28); despliegue en Sepolia, sitio y webapp con relayer.
-- **Parcial:** el verificador es un mock manual; el subgraph apunta a un despliegue antiguo; de Base Sepolia solo existe el plan (PR #34, issue #26).
+- **Hecho:** ERC-20 con roles, transferencias restringidas y tope anual (`CLPc`); claim único con meta-transacciones (`ClaimCLPc`); timelocks en `CLPc` (PR #17, #32); transporte escolar con allowlist manual (PR #28); deploy en Sepolia, sitio y webapp con relayer.
+- **Parcial:** el verificador es un mock manual; el subgraph apunta a un deploy antiguo; de Base Sepolia solo existe el plan (PR #34, issue #26).
 - **No hecho:** ZK real, revisión externa (issue #27), multisig, fuente real de transporte escolar (issue #29, que no es el SAE).
 - **SAE: no hay código.** Existe el post `sae-onchain-admision-escolar-verificable.md`; no encontré contratos, scripts ni ramas con implementación en `admapu`, `web`, `webapp` u `observability`.
 
@@ -57,7 +57,7 @@ S: hasta 12 h; M: 13 a 30 h; L: más de 30 h. Son estimaciones sin historial de 
 
 ### Hito 1. Decidir la red (T1, S, 10 h)
 
-Va primero porque red y verificador se condicionan. **Obligatorio:** un verificador desplegado que soporte un documento chileno y se pueda probar en testnet. **Deseable:** bajo costo, gas patrocinado, herramientas, poca migración y madurez.
+Va primero porque red y verificador se condicionan. **Obligatorio:** un verificador con deploy activo que soporte un documento chileno y se pueda probar en testnet. **Deseable:** bajo costo, gas patrocinado, herramientas, poca migración y madurez.
 
 | Criterio | Ethereum | Base | Celo |
 |---|---|---|---|
@@ -70,7 +70,7 @@ Va primero porque red y verificador se condicionan. **Obligatorio:** un verifica
 | Migración | Ninguna | Redeploy | Redeploy y otro verificador |
 | Madurez | Alta; Sepolia tiene término anunciado, sin fecha firme | L2 establecida | Self on-chain propio es *legacy*; lo nuevo es un servicio pagado |
 
-**Propuesta, por confirmar:** seguir en **Ethereum Sepolia** en 2027: ya está desplegado y tiene verificador en testnet. Base sería candidata si algún día se evalúa mainnet. PR #34 e issue #26 quedan en pausa hasta que ZKPassport llegue a Base Sepolia. World ID soporta pasaportes chilenos, pero no encontré verificación on-chain de esa credencial en estas tres redes.
+**Propuesta, por confirmar:** seguir en **Ethereum Sepolia** en 2027: el deploy ya existe y tiene verificador en testnet. Base sería candidata si algún día se evalúa mainnet. PR #34 e issue #26 quedan en pausa hasta que ZKPassport llegue a Base Sepolia. World ID soporta pasaportes chilenos, pero no encontré verificación on-chain de esa credencial en estas tres redes.
 
 **Terminado cuando:** a fin de enero, `docs/` en `main` registra decisión, motivos y condiciones de revisión.
 
@@ -80,7 +80,7 @@ Va antes de usar documentos reales o invitar a otras personas. Depende del hito 
 
 - **Urgente, primera semana (2 h):** dar por comprometidas las llaves publicadas, crear nuevas, no reutilizar las antiguas en ninguna red y revisar la del relayer. Borrar el archivo no basta: quedan en el historial.
 - Corregir las vistas anuales y la documentación de `ClaimCLPc`.
-- Redesplegar en Sepolia, forwarder antes que claim. No redesplegar `TransportBenefit`: ocultar su botón.
+- Redeploy en Sepolia del stack completo, incluido `TransportBenefit`. El forwarder va antes que `ClaimCLPc`.
 - Un solo manifest de direcciones para docs y webapp.
 - Limitar el relayer (gas, cupo por wallet, errores sin detalle) o apagarlo.
 
@@ -90,9 +90,9 @@ Va antes de usar documentos reales o invitar a otras personas. Depende del hito 
 
 Responde sí o no antes de invertir 48 h. Depende del hito 2 y de un pasaporte vigente con chip.
 
-Generar una prueba ZKPassport ligada a wallet y cadena, y verificarla en Sepolia; si las pruebas reales solo validan en mainnet, simular con `eth_call` o un fork local, sin desplegar ni gastar. Medir gas y datos expuestos. No guardar la prueba en el repo.
+Generar una prueba ZKPassport ligada a wallet y cadena, y verificarla en Sepolia; si las pruebas reales solo validan en mainnet, simular con `eth_call` o un fork local, sin hacer deploy ni gastar. Medir gas y datos expuestos. No guardar la prueba en el repo.
 
-**Terminado cuando:** hay una nota con resultado, gas y decisión. **Si no funciona:** probar Self dentro de las mismas 14 h. Si tampoco sirve, sigue el mock, se publica el resultado negativo, se descarta el hito 4 y sus horas pasan a holgura y SAE. No se construye un verificador propio.
+**Terminado cuando:** hay una nota con resultado, gas y decisión. **Si no funciona:** probar Self dentro de las mismas 14 h. Si tampoco sirve, sigue el mock, se publica el resultado negativo, el hito 4 queda en pausa y sus horas pasan a holgura y SAE. Construir un verificador propio no es prioridad este año.
 
 ### Hito 4. ZK real en testnet (T2 y T3, L, 48 h)
 
@@ -101,7 +101,7 @@ Reemplaza el marcado manual. Depende de un hito 3 positivo.
 - Registry que implemente `IIdentityRegistry` y valide prueba, dominio, scope, wallet, chain ID, nacionalidad `CHL` y vigencia (18 h).
 - Un documento, una wallet, con identificador único con sal; sin nombre ni número de documento. Sin recuperación de wallet (6 h).
 - Flujo mínimo en la webapp (16 h).
-- Reconectar `CLPc` (timelock de 2 días), redesplegar `ClaimCLPc` y documentar límites (8 h).
+- Reconectar `CLPc` (timelock de 2 días), redeploy de `ClaimCLPc` y documentar límites (8 h).
 
 **Terminado cuando:** una wallet verificada con pasaporte real (o mock, declarándolo, si Sepolia no permite otra cosa) hace claim, y los tests rechazan wallet no verificada, prueba repetida y prueba ajena.
 
@@ -119,11 +119,11 @@ Cualquiera recalcula una asignación ficticia y comprueba un caso. **No reemplaz
 
 **Terminado cuando:** desde un clon limpio un comando reproduce las raíces; cada caso sintético se valida contra Sepolia y uno alterado falla.
 
-Fuera: credenciales, ZK de prioridades, commitments de apoderados, lista de espera e impugnaciones.
+Para una etapa posterior: credenciales, ZK de prioridades, commitments de apoderados, lista de espera, impugnaciones y una app para familias.
 
 ### Hito 6. Cierre del año (T4, S, 12 h)
 
-Actualizar README y docs, revisar lo nuevo con Slither (no es una auditoría), publicar qué se logró y qué no, y registrar la decisión sobre mainnet. **Terminado cuando:** post, docs y despliegue coinciden.
+Actualizar README y docs, revisar lo nuevo con Slither (no es una auditoría), publicar qué se logró y qué no, y registrar la decisión sobre mainnet. **Terminado cuando:** post, docs y deploy coinciden.
 
 ### Si el tiempo no alcanza
 
@@ -137,21 +137,24 @@ Recortar en este orden: (1) página de verificación del SAE; (2) regla del 15% 
 | Marzo: ZK | La prueba real valida sin exponer datos de más | Mock y resultado negativo |
 | Junio: SAE | El saldo cubre las 56 h y algo de holgura | Aplicar recortes |
 | Antes de invitar a terceros | Llaves nuevas, relayer limitado, aviso de privacidad | Solo demo propia |
-| Diciembre: mainnet | Todas las condiciones siguientes | **No-go** |
+| Diciembre: mainnet | Todas las condiciones siguientes | Seguir en testnet y registrar qué falta |
 
-**Mainnet no está planificado.** Evaluarlo exigiría todo esto: una institución que lo opere y responda; auditoría externa de contratos y verificador; análisis legal (emisión y respaldo, Ley 21.521, Banco Central, datos personales); multisig y una segunda persona; presupuesto; y recuperación y revocación. Hoy no se cumple ninguna.
+**Llegar a mainnet es un objetivo, pero no una prioridad para 2027.** Antes de dar ese paso se necesita todo esto: una institución que lo opere y responda; auditoría externa de contratos y verificador; análisis legal (emisión y respaldo, Ley 21.521, Banco Central, datos personales); multisig y una segunda persona; presupuesto; y recuperación y revocación. Hoy no se cumple ninguna de estas condiciones, y avanzar en ellas también acerca el objetivo.
 
 No se ha contactado a ninguna institución. Hacerlo es opcional, no una dependencia: máximo 4 h de la holgura en T4.
 
-## 5. Lo que no se hará en 2027
+## 5. No es prioridad para 2027
 
-- Mainnet, fondos reales, respaldo, canje o listados.
-- Migrar a Base o Celo, salvo que cambie la decisión del hito 1.
-- Transporte escolar real (issue #29) ni programas sociales nuevos.
-- DAO, upgradeability, account abstraction, paymaster o x402.
-- Calendario de 365 días (issue #33): queda como limitación porque no bloquea las prioridades.
-- Ampliar subgraph y métricas, o llevar el código antiguo a 100% de cobertura.
-- Verificador ZK propio o ClaveÚnica (disponible para organismos del Estado).
+Lo siguiente no está descartado. La intención es trabajar para lograrlo, pero con 4 horas por semana van primero la red, la prueba ZK y la admisión escolar. Si aparece tiempo o ayuda, algo de esta lista puede adelantarse, salvo mainnet, que además depende de las condiciones de la sección 4.
+
+- Mainnet, con respaldo y canje.
+- Deploy en Base o Celo, salvo que cambie la decisión del hito 1.
+- Transporte escolar con una fuente de datos real (issue #29) y nuevos programas sociales.
+- DAO, upgradeability, account abstraction, paymaster y x402.
+- App de admisión escolar para familias.
+- Calendario de 365 días (issue #33): por ahora queda como limitación, porque no bloquea las prioridades.
+- Más subgraph y métricas, y 100% de cobertura en el código antiguo.
+- Verificador ZK propio e integración con ClaveÚnica (disponible para organismos del Estado).
 
 ## 6. Riesgos
 
@@ -161,7 +164,7 @@ No se ha contactado a ninguna institución. Hacerlo es opcional, no una dependen
 | ZKPassport falla o cambia | Prueba temprana, interfaz `IIdentityRegistry`, salida negativa |
 | Exclusión de quienes no tienen pasaporte | Declararlo; no presentarlo como acceso universal |
 | Privacidad: datos en calldata, identificador que el emisor podría reconstruir | Revelar lo mínimo, usar sal, solo voluntarios informados |
-| Fin de Sepolia en 2027 | Seguir anuncios; despliegue reproducible; migrar solo si el verificador existe en el reemplazo |
+| Fin de Sepolia en 2027 | Seguir anuncios; deploy reproducible; migrar solo si el verificador existe en el reemplazo |
 | Regulación de stablecoins en consulta por etapas | Testnet sin valor económico; revisar en junio y diciembre |
 | Ley 21.719 rige desde el 15 de octubre de 2027 (Ley 21.855) | No recolectar datos; revisar el flujo antes. Mientras, rige la normativa vigente |
 | Confusión con el SAE oficial | Aviso visible en demo y post |
@@ -188,16 +191,15 @@ Nada de esto es asesoría legal.
 2. ¿Hay un pasaporte con chip y un teléfono compatible para la prueba?
 3. ¿Es aceptable que la primera versión excluya la cédula?
 4. ¿Hay presupuesto para RPC u otros servicios, y cuánto?
-5. ¿Se puede apagar el transporte mientras tanto?
-6. ¿El relayer está activo y con qué llave?
-7. ¿El SAE es una demo técnica o material para discutir política pública?
+5. ¿El relayer está activo y con qué llave?
+6. ¿El SAE es una demo técnica o material para discutir política pública?
 
 ## 9. Fuentes
 
-Consultadas el 28 de diciembre de 2026. Contratos desplegados y precios de gas (0,064 gwei en Ethereum, 0,006 en Base, 203 en Celo) se revisaron con `cast` por RPC público; ETH (US$1.532) y CELO (US$0,050) según CoinGecko.
+Consultadas el 28 de diciembre de 2026. Contratos con deploy y precios de gas (0,064 gwei en Ethereum, 0,006 en Base, 203 en Celo) se revisaron con `cast` por RPC público; ETH (US$1.532) y CELO (US$0,050) según CoinGecko.
 
 **Verificadores**
-- ZKPassport, redes desplegadas e interfaz: https://docs.zkpassport.id/getting-started/onchain
+- ZKPassport, redes con deploy e interfaz: https://docs.zkpassport.id/getting-started/onchain
 - ZKPassport, limitaciones y auditorías: https://docs.zkpassport.id/limitations
 - ZKPassport, dev mode: https://docs.zkpassport.id/getting-started/dev-mode
 - ZKPassport, identificador único: https://docs.zkpassport.id/faq
