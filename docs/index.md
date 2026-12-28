@@ -20,3 +20,6 @@ Bienvenido a la documentación de Admapu. Este proyecto busca desarrollar una pr
 ## Demo
 - Wallet no verificada NO puede transferir
 - Wallet verificada SÍ puede transferir
+
+## Planificación
+- [Roadmap 2027 (borrador)](2027_roadmap/README.md)
