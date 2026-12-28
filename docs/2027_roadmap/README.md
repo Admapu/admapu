@@ -92,7 +92,7 @@ Responde sí o no antes de invertir 48 h. Depende del hito 2 y de un pasaporte v
 
 Generar una prueba ZKPassport ligada a wallet y cadena, y verificarla en Sepolia; si las pruebas reales solo validan en mainnet, simular con `eth_call` o un fork local, sin desplegar ni gastar. Medir gas y datos expuestos. No guardar la prueba en el repo.
 
-**Terminado cuando:** hay una nota con resultado, gas y decisión. **Si no funciona:** probar Self dentro de las mismas 14 h. Si tampoco sirve, sigue el mock, se publica el resultado negativo, se descarta el hito 4 y sus horas pasan a holgura y SAE. No se construye un verificador propio.
+**Terminado cuando:** hay una nota con resultado, gas y decisión. **Si no funciona:** probar Self dentro de las mismas 14 h. Si tampoco sirve, sigue el mock, se publica el resultado negativo, el hito 4 queda en pausa y sus horas pasan a holgura y SAE. Construir un verificador propio no es prioridad este año.
 
 ### Hito 4. ZK real en testnet (T2 y T3, L, 48 h)
 
@@ -119,7 +119,7 @@ Cualquiera recalcula una asignación ficticia y comprueba un caso. **No reemplaz
 
 **Terminado cuando:** desde un clon limpio un comando reproduce las raíces; cada caso sintético se valida contra Sepolia y uno alterado falla.
 
-Fuera: credenciales, ZK de prioridades, commitments de apoderados, lista de espera e impugnaciones.
+Para una etapa posterior: credenciales, ZK de prioridades, commitments de apoderados, lista de espera, impugnaciones y una app para familias.
 
 ### Hito 6. Cierre del año (T4, S, 12 h)
 
@@ -137,21 +137,24 @@ Recortar en este orden: (1) página de verificación del SAE; (2) regla del 15% 
 | Marzo: ZK | La prueba real valida sin exponer datos de más | Mock y resultado negativo |
 | Junio: SAE | El saldo cubre las 56 h y algo de holgura | Aplicar recortes |
 | Antes de invitar a terceros | Llaves nuevas, relayer limitado, aviso de privacidad | Solo demo propia |
-| Diciembre: mainnet | Todas las condiciones siguientes | **No-go** |
+| Diciembre: mainnet | Todas las condiciones siguientes | Seguir en testnet y registrar qué falta |
 
-**Mainnet no está planificado.** Evaluarlo exigiría todo esto: una institución que lo opere y responda; auditoría externa de contratos y verificador; análisis legal (emisión y respaldo, Ley 21.521, Banco Central, datos personales); multisig y una segunda persona; presupuesto; y recuperación y revocación. Hoy no se cumple ninguna.
+**Llegar a mainnet es un objetivo, pero no una prioridad para 2027.** Antes de dar ese paso se necesita todo esto: una institución que lo opere y responda; auditoría externa de contratos y verificador; análisis legal (emisión y respaldo, Ley 21.521, Banco Central, datos personales); multisig y una segunda persona; presupuesto; y recuperación y revocación. Hoy no se cumple ninguna de estas condiciones, y avanzar en ellas también acerca el objetivo.
 
 No se ha contactado a ninguna institución. Hacerlo es opcional, no una dependencia: máximo 4 h de la holgura en T4.
 
-## 5. Lo que no se hará en 2027
+## 5. No es prioridad para 2027
 
-- Mainnet, fondos reales, respaldo, canje o listados.
-- Migrar a Base o Celo, salvo que cambie la decisión del hito 1.
-- Transporte escolar real (issue #29) ni programas sociales nuevos.
-- DAO, upgradeability, account abstraction, paymaster o x402.
-- Calendario de 365 días (issue #33): queda como limitación porque no bloquea las prioridades.
-- Ampliar subgraph y métricas, o llevar el código antiguo a 100% de cobertura.
-- Verificador ZK propio o ClaveÚnica (disponible para organismos del Estado).
+Lo siguiente no está descartado. La intención es trabajar para lograrlo, pero con 4 horas por semana van primero la red, la prueba ZK y la admisión escolar. Si aparece tiempo o ayuda, algo de esta lista puede adelantarse, salvo mainnet, que además depende de las condiciones de la sección 4.
+
+- Mainnet, con respaldo y canje.
+- Despliegue en Base o Celo, salvo que cambie la decisión del hito 1.
+- Transporte escolar con una fuente de datos real (issue #29) y nuevos programas sociales.
+- DAO, upgradeability, account abstraction, paymaster y x402.
+- App de admisión escolar para familias.
+- Calendario de 365 días (issue #33): por ahora queda como limitación, porque no bloquea las prioridades.
+- Más subgraph y métricas, y 100% de cobertura en el código antiguo.
+- Verificador ZK propio e integración con ClaveÚnica (disponible para organismos del Estado).
 
 ## 6. Riesgos
 
